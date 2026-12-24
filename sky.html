@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>天空皮肤 · 自定义法则计算器</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230ea5e9'/%3E%3Ccircle cx='32' cy='32' r='12' fill='%23fde047'/%3E%3C/svg%3E">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(180deg, #bae6fd 0%, #7dd3fc 45%, #38bdf8 100%);
+    font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    padding: 20px;
+    position: relative;
+    overflow-x: hidden;
+  }
+  /* 太阳 */
+  .sun {
+    position: absolute;
+    top: 34px;
+    right: 48px;
+    width: 74px;
+    height: 74px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #fef9c3, #fde047 70%);
+    box-shadow: 0 0 40px rgba(253, 224, 71, .7);
+    z-index: 0;
+  }
+  /* 云朵 */
+  .cloud {
+    position: absolute;
+    background: #fff;
+    border-radius: 999px;
+    opacity: .9;
+    z-index: 0;
+  }
+  .cloud::before, .cloud::after {
+    content: '';
+    position: absolute;
+    background: #fff;
+    border-radius: 50%;
+  }
+  .c1 { width: 120px; height: 38px; top: 70px; left: 8%; }
+  .c1::before { width: 46px; height: 46px; top: -22px; left: 18px; }
+  .c1::after { width: 34px; height: 34px; top: -14px; left: 60px; }
+  .c2 { width: 150px; height: 44px; bottom: 60px; right: 10%; }
+  .c2::before { width: 52px; height: 52px; top: -26px; left: 24px; }
+  .c2::after { width: 38px; height: 38px; top: -16px; left: 78px; }
+
+  .card {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 720px;
+    background: rgba(255, 255, 255, .82);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, .9);
+    border-radius: 24px;
+    padding: 28px;
+    box-shadow: 0 16px 44px rgba(14, 116, 144, .25);
+  }
+  h3 { font-size: 22px; color: #0c4a6e; margin-bottom: 6px; }
+  .sub { font-size: 14px; color: #475569; margin-bottom: 16px; }
+  .skin-tag {
+    display: inline-block;
+    background: #0ea5e9;
+    color: #fff;
+    font-size: 12px;
+    border-radius: 999px;
+    padding: 3px 10px;
+    margin-left: 8px;
+    vertical-align: middle;
+  }
+  .rule-box {
+    background: #f0f9ff;
+    border: 1px dashed #7dd3fc;
+    border-radius: 14px;
+    padding: 14px 16px;
+    font-size: 15px;
+    color: #075985;
+    line-height: 1.8;
+    margin-bottom: 20px;
+  }
+  .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 22px; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 13px; color: #475569; }
+  input {
+    width: 150px;
+    padding: 10px 12px;
+    font-size: 17px;
+    border: 2px solid #bae6fd;
+    border-radius: 12px;
+    outline: none;
+    background: #fff;
+  }
+  input:focus { border-color: #0ea5e9; }
+  button {
+    padding: 11px 20px;
+    font-size: 16px;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: filter .1s;
+  }
+  button:active { filter: brightness(.92); }
+  #okBtn { background: #0ea5e9; color: #fff; }
+  #clearBtn { background: #e2e8f0; color: #334155; }
+  .pair { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 10px 0 20px; }
+  .num-card {
+    width: 120px;
+    border-radius: 16px;
+    padding: 18px 10px;
+    text-align: center;
+    color: #fff;
+    box-shadow: 0 8px 20px rgba(14, 116, 144, .25);
+  }
+  .num-card .val { font-size: 30px; font-weight: 700; }
+  .num-card .tag { font-size: 13px; margin-top: 6px; opacity: .95; }
+  .pos { background: linear-gradient(160deg, #38bdf8, #0284c7); }
+  .neg { background: linear-gradient(160deg, #fb923c, #ea580c); }
+  .link { font-size: 22px; color: #94a3b8; }
+  .steps { font-size: 17px; color: #1f2937; line-height: 1.9; }
+  .steps b { color: #0c4a6e; }
+  .blocks { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+  .block { width: 26px; height: 26px; border-radius: 7px; }
+  .b-pos { background: #0ea5e9; }
+  .b-neg { background: #fb923c; }
+  .zero-note { font-size: 16px; color: #475569; margin: 10px 0; }
+  .result-line { margin-top: 14px; font-size: 22px; }
+  .result-line b { color: #dc2626; }
+  .note { font-size: 14px; color: #475569; }
+  @media (max-width: 480px) {
+    .card { padding: 18px; }
+    .num-card { width: 100px; }
+    .sun { width: 54px; height: 54px; top: 18px; right: 18px; }
+  }
+</style>
+</head>
+<body>
+  <div class="sun"></div>
+  <div class="cloud c1"></div>
+  <div class="cloud c2"></div>
+
+  <div class="card">
+    <h3>自定义法则计算器<span class="skin-tag">天空皮肤</span></h3>
+    <p class="sub">蓝天、白云、太阳的外观主题；计算法则和逻辑保持不变，只换“外衣”。适合 7–12 岁规则训练。</p>
+    <div class="rule-box">
+      <b>本次法则（例子 4）：</b><br>
+      · 两个数<b>符号相同</b> → 相互抵消，结果为 0；<br>
+      · 两个数<b>符号不同</b> → 两数绝对值相加。
+    </div>
+    <div class="controls">
+      <div class="field">
+        <label>第一个数</label>
+        <input id="n1" type="text" inputmode="text" placeholder="如 5 或 -3">
+      </div>
+      <div class="field">
+        <label>第二个数</label>
+        <input id="n2" type="text" inputmode="text" placeholder="如 2 或 -4">
+      </div>
+      <button id="okBtn">确认</button>
+      <button id="clearBtn">清除</button>
+    </div>
+    <div id="result"></div>
+  </div>
+
+<script>
+(function () {
+  const result = document.getElementById('result');
+
+  function parse(text) {
+    const m = text.trim().match(/^(-?\d+)$/);
+    if (!m) return null;
+    const v = parseInt(m[1]);
+    if (v < -20 || v > 20) return null;
+    return v;
+  }
+
+  function signTag(v) {
+    return v > 0 ? '正数' : '负数';
+  }
+
+  function render() {
+    const a = parse(document.getElementById('n1').value);
+    const b = parse(document.getElementById('n2').value);
+    if (a === null || b === null) {
+      result.innerHTML = '<p class="note">请输入 -20～20 之间的整数，可带正负号。</p>';
+      return;
+    }
+    if (a === 0 || b === 0) {
+      result.innerHTML = '<p class="note">0 不参与本套自定义法则，请换成非零整数。</p>';
+      return;
+    }
+
+    const sameSign = (a > 0 && b > 0) || (a < 0 && b < 0);
+    let html = '';
+
+    html += '<div class="pair">'
+      + '<div class="num-card ' + (a > 0 ? 'pos' : 'neg') + '"><div class="val">' + a + '</div><div class="tag">' + signTag(a) + '</div></div>'
+      + '<div class="link">·</div>'
+      + '<div class="num-card ' + (b > 0 ? 'pos' : 'neg') + '"><div class="val">' + b + '</div><div class="tag">' + signTag(b) + '</div></div>'
+      + '</div>';
+
+    if (sameSign) {
+      html += '<div class="steps">'
+        + '第一步：两个数<b>符号相同</b>（都是 ' + (a > 0 ? '正数' : '负数') + '）。<br>'
+        + '第二步：按法则相互抵消，结果为 <b>0</b>。'
+        + '</div>';
+      html += '<div class="zero-note">两个同号数抵消后，没有剩余。</div>';
+      html += '<div class="result-line">结果：<b>0</b></div>';
+    } else {
+      const sum = Math.abs(a) + Math.abs(b);
+      const signA = a > 0 ? '正' : '负';
+      let blocks = '';
+      for (let i = 0; i < Math.abs(a); i++) blocks += '<div class="block ' + (a > 0 ? 'b-pos' : 'b-neg') + '"></div>';
+      for (let i = 0; i < Math.abs(b); i++) blocks += '<div class="block ' + (b > 0 ? 'b-pos' : 'b-neg') + '"></div>';
+      html += '<div class="steps">'
+        + '第一步：两个数<b>符号不同</b>（' + signTag(a) + '、' + signTag(b) + '）。<br>'
+        + '第二步：按法则把绝对值相加：|' + a + '| + |' + b + '| = <b>' + sum + '</b>。'
+        + '</div>';
+      html += '<div class="blocks">' + blocks + '</div>';
+      html += '<div class="result-line">结果：<b>' + (signA === '负' ? '-' : '') + sum + '</b>（保留第一个数的符号）</div>';
+    }
+
+    result.innerHTML = html;
+  }
+
+  function clearAll() {
+    document.getElementById('n1').value = '';
+    document.getElementById('n2').value = '';
+    result.innerHTML = '';
+  }
+
+  document.getElementById('okBtn').addEventListener('click', render);
+  document.getElementById('clearBtn').addEventListener('click', clearAll);
+  document.getElementById('n2').addEventListener('keydown', function (e) { if (e.key === 'Enter') render(); });
+})();
+</script>
+</body>
+</html>
+<!-- （注：内容由AI生成） -->
